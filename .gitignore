@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 用户数据（含 API key 等敏感信息）
+.boss_profile/
+
+# 构建产物
+build/
+build.old/
+_build_*/
+dist/
+*.spec
+
+# 日志
+*.log
+injector.log
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 环境变量
+.env
+**/.env
+
+# Claude / 项目本地
+.claude/
+reports/
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 临时
+*.tmp
+*.bak

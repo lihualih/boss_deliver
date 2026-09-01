@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS 自动投递 · 控制台</title>
+<style>
+:root{
+  --accent:#1a1a2e;--green:#166534;--orange:#92400e;--red:#991b1b;--text:#0f0f0f;--text-2:#404040;--text-3:#737373;
+  --surface:#fff;--border:#e5e5e5;--bg:#fafafa;--sidebar-bg:#f5f5f5;--hover:#f0f0f0;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);background:var(--surface);color:var(--text);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;flex-shrink:0;background:var(--sidebar-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0}
+.sidebar-logo{padding:0 20px;margin-bottom:32px}
+.sidebar-logo h1{font-size:15px;font-weight:590;letter-spacing:-.01em}
+.sidebar-logo div{font-size:12px;color:var(--text-3);margin-top:4px}
+.sidebar-nav{flex:1;display:flex;flex-direction:column}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:var(--text-2);font-size:14px;font-weight:500;cursor:pointer;border-left:2px solid transparent;transition:background .1s}
+.nav-item:hover{background:var(--hover);color:var(--text)}
+.nav-item.active{color:var(--text);background:#e5e5e5;border-left-color:var(--accent);font-weight:590}
+.nav-item .icon{font-size:15px;width:22px;text-align:center;opacity:.6}
+.sidebar-status{padding:16px 20px;border-top:1px solid var(--border);margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.sidebar-status .row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3)}
+.dot{width:6px;height:6px;border-radius:50%}
+.dot.on{background:var(--green)}
+.dot.off{background:var(--border)}
+.dot.warn{background:var(--orange)}
+
+.main{flex:1;overflow-y:auto;padding:24px 32px;background:var(--surface)}
+.main-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.main-header h2{font-size:16px;font-weight:590;letter-spacing:-.01em}
+.main-header .sub{font-size:12px;color:var(--text-3);margin-top:4px}
+
+.tab{display:none}
+.tab.active{display:block}
+
+.btn{padding:6px 14px;border-radius:4px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);transition:background .1s;font-family:var(--font);display:inline-flex;align-items:center;gap:6px;line-height:1.5}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-primary{background:var(--text);color:#fff;border-color:var(--text)}
+.btn-primary:hover:not(:disabled){background:#2a2a2a}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-success:hover:not(:disabled){background:#145326}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-danger:hover:not(:disabled){background:#7f1d1d}
+.btn-secondary{background:var(--surface);color:var(--text-2);border:1px solid var(--border)}
+.btn-secondary:hover:not(:disabled){background:var(--hover)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-xs{padding:3px 8px;font-size:11px;border-radius:3px}
+.btn-block{width:100%;justify-content:center}
+
+.section{border-bottom:1px solid var(--border);padding:0 0 20px 0;margin-bottom:20px}
+.section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.section h3{font-size:14px;font-weight:590;margin-bottom:12px;text-transform:uppercase;letter-spacing:.04em}
+.section .desc{font-size:12px;color:var(--text-3);margin-bottom:12px}
+
+.form-row{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.form-row label{font-size:12px;font-weight:500;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em}
+.form-row .hint{font-size:11px;color:var(--text-3);margin-top:2px}
+input[type=text],input[type=password],input[type=number],select,textarea{
+  background:var(--surface);border:1px solid var(--border);padding:8px 10px;color:var(--text);
+  font-size:14px;outline:none;font-family:var(--font);border-radius:4px;transition:border-color .1s;width:100%
+}
+input:focus,select:focus,textarea:focus{border-color:var(--text)}
+textarea{resize:vertical;min-height:80px;font-family:var(--font);line-height:1.5}
+input::placeholder,textarea::placeholder{color:var(--text-3)}
+
+.checkbox-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:6px}
+.checkbox-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:13px;user-select:none;transition:all .1s}
+.checkbox-item:hover{background:var(--hover);border-color:var(--text-3)}
+.checkbox-item.checked{background:var(--text);color:#fff;border-color:var(--text)}
+.checkbox-item .ck-box{display:inline-block;width:14px;height:14px;border:1px solid var(--border);border-radius:2px;font-size:11px;line-height:12px;text-align:center;background:var(--surface);color:var(--text);font-weight:700;flex-shrink:0}
+.checkbox-item.checked .ck-box{background:var(--surface);color:var(--text);border-color:var(--surface)}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:0;border:1px solid var(--border);margin-bottom:20px}
+.stat-card{padding:16px 12px;text-align:center;border-right:1px solid var(--border)}
+.stat-card:last-child{border-right:none}
+.stat-card .num{font-size:26px;font-weight:590;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat-card .lbl{font-size:11px;color:var(--text-3);margin-top:4px;text-transform:uppercase;letter-spacing:.04em}
+
+.control-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:20px}
+.control-card{border:1px solid var(--border);padding:16px;border-radius:4px}
+.control-card h4{font-size:13px;font-weight:590;margin-bottom:8px}
+.control-card p{font-size:12px;color:var(--text-3);margin-bottom:12px;line-height:1.5}
+.control-card .actions{display:flex;gap:6px;flex-wrap:wrap}
+
+.log-box{background:#0a0a0a;color:#e5e5e5;font-family:"SF Mono","Consolas",monospace;font-size:12px;line-height:1.5;padding:12px;border-radius:4px;height:280px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.log-box .ts{color:#737373;margin-right:6px}
+.log-box .ok{color:#4ade80}
+.log-box .err{color:#f87171}
+.log-box .warn{color:#fbbf24}
+
+.resume-list{display:flex;flex-direction:column;border-top:1px solid var(--border)}
+.resume-item{padding:12px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.resume-item .info{flex:1;min-width:0}
+.resume-item .name{font-size:14px;font-weight:500;margin-bottom:2px}
+.resume-item .meta{font-size:12px;color:var(--text-3)}
+.resume-item .actions{display:flex;gap:6px;flex-shrink:0}
+
+.upload-zone{border:2px dashed var(--border);border-radius:4px;padding:32px;text-align:center;cursor:pointer;transition:all .15s;background:var(--bg)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--text);background:var(--hover)}
+.upload-zone .icon{font-size:32px;color:var(--text-3);margin-bottom:8px}
+.upload-zone .txt{font-size:13px;color:var(--text-2)}
+.upload-zone .sub{font-size:11px;color:var(--text-3);margin-top:4px}
+
+.diff-container{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.diff-pane{border:1px solid var(--border);border-radius:4px;background:var(--bg)}
+.diff-pane h4{font-size:12px;font-weight:590;padding:8px 12px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em;color:var(--text-3)}
+.diff-pane textarea{width:100%;border:none;background:transparent;padding:12px;font-size:13px;line-height:1.6;min-height:380px;border-radius:0}
+.diff-pane textarea:focus{outline:none}
+
+.toast{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast-item{background:var(--text);color:#fff;padding:10px 16px;border-radius:4px;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.15);max-width:380px;pointer-events:auto;animation:slideIn .2s ease}
+.toast-item.ok{background:var(--green)}
+.toast-item.err{background:var(--red)}
+.toast-item.warn{background:var(--orange)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.empty{padding:40px 20px;text-align:center;color:var(--text-3);font-size:13px}
+
+.tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:500;border:1px solid var(--border);margin-right:4px}
+.tag-green{border-color:var(--green);color:var(--green)}
+.tag-orange{border-color:var(--orange);color:var(--orange)}
+.tag-red{border-color:var(--red);color:var(--red)}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ───── 侧边栏 ───── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1>BOSS 自动投递</h1>
+      <div>boss_deliver v0.1.0</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-tab="preference">
+        <span class="icon">⚙</span><span>求职偏好</span>
+      </div>
+      <div class="nav-item" data-tab="llm">
+        <span class="icon">🤖</span><span>LLM 配置</span>
+      </div>
+      <div class="nav-item" data-tab="resume">
+        <span class="icon">📄</span><span>简历管理</span>
+      </div>
+      <div class="nav-item" data-tab="run">
+        <span class="icon">▶</span><span>运行控制</span>
+      </div>
+    </nav>
+    <div class="sidebar-status">
+      <div class="row"><span class="dot" id="dot-browser"></span><span id="lbl-browser">浏览器未启动</span></div>
+      <div class="row"><span class="dot" id="dot-login"></span><span id="lbl-login">未登录</span></div>
+      <div class="row"><span class="dot" id="dot-monitor"></span><span id="lbl-monitor">监控未运行</span></div>
+    </div>
+  </aside>
+
+  <!-- ───── 主内容 ───── -->
+  <main class="main">
+    <!-- 求职偏好 -->
+    <section class="tab active" id="tab-preference">
+      <div class="main-header">
+        <div>
+          <h2>求职偏好</h2>
+          <div class="sub">设置你想要的岗位关键词、城市、经验等条件</div>
+        </div>
+        <button class="btn btn-primary" id="btn-save-pref">保存</button>
+      </div>
+
+      <div class="section">
+        <h3>岗位关键词</h3>
+        <div class="form-row">
+          <label>关键词（逗号分隔，会自动用 LLM 扩展）</label>
+          <input type="text" id="pref-keywords" placeholder="AI Agent, 大模型开发, AI产品经理">
+          <div class="hint">示例: AI Agent, RAG, Python 后端, 数据分析</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>期望城市（多选，优先级排序）</h3>
+        <div class="form-row">
+          <label>按优先级勾选想去的城市</label>
+          <div class="checkbox-grid" id="cities-grid"></div>
+          <div class="hint">第一排 = 第一优先级，依次类推</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>工作经验（多选）</h3>
+        <div class="form-row">
+          <label>接受的工作经验类型</label>
+          <div class="checkbox-grid" id="experience-grid"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>其他偏好</h3>
+        <div class="form-row">
+          <label>期望薪资（用于打招呼语）</label>
+          <input type="text" id="pref-salary" placeholder="15-25K · 13薪">
+        </div>
+        <div class="form-row">
+          <label>学历要求</label>
+          <select id="pref-education">
+            <option value="">不限</option>
+            <option value="大专">大专</option>
+            <option value="本科">本科</option>
+            <option value="硕士">硕士</option>
+            <option value="博士">博士</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>每日投递上限</label>
+          <input type="number" id="pref-daily-limit" min="1" max="150" value="50">
+          <div class="hint">BOSS 直聘单日上限 150</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>打招呼模板</h3>
+        <div class="form-row">
+          <label>发送消息（用 {job_title} 占位）</label>
+          <textarea id="pref-greeting" rows="3" placeholder="您好！看到贵司在招{job_title}，挺感兴趣的，方便聊聊吗？"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- LLM 配置 -->
+    <section class="tab" id="tab-llm">
+      <div class="main-header">
+        <div>
+          <h2>LLM 配置</h2>
+          <div class="sub">配置你自己的 LLM API Key（推荐用 DeepSeek 或硅基流动）</div>
+        </div>
+        <button class="btn btn-primary" id="btn-save-llm">保存</button>
+      </div>
+
+      <div class="section">
+        <h3>API 设置</h3>
+        <div class="form-row">
+          <label>API Base URL</label>
+          <input type="text" id="llm-base-url" placeholder="https://api.deepseek.com">
+          <div class="hint">OpenAI 兼容协议即可。常见: DeepSeek / 硅基流动 / 智谱 / 通义千问</div>
+        </div>
+        <div class="form-row">
+          <label>API Key</label>
+          <input type="password" id="llm-api-key" placeholder="sk-...">
+          <div class="hint">本地保存，不上传任何服务器</div>
+        </div>
+        <div class="form-row">
+          <label>模型名称</label>
+          <input type="text" id="llm-model" placeholder="deepseek-chat">
+          <div class="hint">示例: deepseek-chat / Qwen/Qwen2.5-7B-Instruct / gpt-4o-mini</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>测试连接</h3>
+        <div class="form-row">
+          <button class="btn btn-secondary" id="btn-test-llm">测试 API 连通性</button>
+          <span id="llm-test-result" class="hint" style="margin-left:12px"></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>推荐渠道</h3>
+        <div class="form-row">
+          <div class="hint" style="line-height:1.8">
+            <strong>硅基流动</strong>（国内便宜）: https://siliconflow.cn → 注册送额度，base_url: <code>https://api.siliconflow.cn/v1</code><br>
+            <strong>DeepSeek</strong>（质量好）: https://platform.deepseek.com → base_url: <code>https://api.deepseek.com</code>，model: <code>deepseek-chat</code><br>
+            <strong>智谱 BigModel</strong>: https://bigmodel.cn → base_url: <code>https://open.bigmodel.cn/api/paas/v4/</code>，model: <code>glm-4-flash</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 简历管理 -->
+    <section class="tab" id="tab-resume">
+      <div class="main-header">
+        <div>
+          <h2>简历管理</h2>
+          <div class="sub">上传简历后，可基于岗位关键词让 LLM 优化</div>
+        </div>
+        <button class="btn btn-primary" id="btn-optimize-resume">优化简历</button>
+      </div>
+
+      <div class="section">
+        <h3>上传简历</h3>
+        <div class="upload-zone" id="upload-zone">
+          <div class="icon">📤</div>
+          <div class="txt">点击或拖拽文件到这里</div>
+          <div class="sub">支持 PDF / Word / TXT，最大 10MB</div>
+          <input type="file" id="resume-file" accept=".pdf,.docx,.txt" style="display:none">
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>优化目标</h3>
+        <div class="form-row">
+          <label>目标岗位关键词（逗号分隔）</label>
+          <input type="text" id="opt-keywords" placeholder="AI Agent, 大模型应用">
+        </div>
+        <div class="form-row">
+          <label>工作经验类型</label>
+          <select id="opt-exp">
+            <option value="">不限</option>
+            <option value="应届">应届</option>
+            <option value="经验不限">经验不限</option>
+            <option value="1-3年">1-3年</option>
+            <option value="3-5年">3-5年</option>
+            <option value="5-10年">5-10年</option>
+            <option value="社招">社招</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>期望城市</label>
+          <input type="text" id="opt-cities" placeholder="北京, 上海, 杭州">
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>已上传简历</h3>
+        <div id="resume-list"><div class="empty">暂无简历</div></div>
+      </div>
+
+      <div class="section" id="optimization-section" style="display:none">
+        <h3>优化结果</h3>
+        <div class="diff-container">
+          <div class="diff-pane">
+            <h4>原简历</h4>
+            <textarea id="opt-original" readonly></textarea>
+          </div>
+          <div class="diff-pane">
+            <h4>优化后</h4>
+            <textarea id="opt-optimized" readonly></textarea>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-secondary btn-sm" id="btn-copy-optimized">复制优化结果</button>
+          <button class="btn btn-secondary btn-sm" id="btn-save-optimized">另存为新简历</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 运行控制 -->
+    <section class="tab" id="tab-run">
+      <div class="main-header">
+        <div>
+          <h2>运行控制</h2>
+          <div class="sub">启动浏览器、登录 BOSS、开始自动投递</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="num" id="stat-today">0</div><div class="lbl">今日投递</div></div>
+        <div class="stat-card"><div class="num" id="stat-pending">0</div><div class="lbl">待沟通</div></div>
+        <div class="stat-card"><div class="num" id="stat-replied">0</div><div class="lbl">已回复</div></div>
+        <div class="stat-card"><div class="num" id="stat-interview">0</div><div class="lbl">高意向</div></div>
+        <div class="stat-card"><div class="num" id="stat-conversations">0</div><div class="lbl">活跃会话</div></div>
+      </div>
+
+      <div class="section">
+        <h3>浏览器控制</h3>
+        <div class="control-grid">
+          <div class="control-card">
+            <h4>启动浏览器</h4>
+            <p>打开 BOSS 直聘，可手动登录或扫码</p>
+            <div class="actions">
+              <button class="btn btn-primary btn-sm" id="btn-start">启动</button>
+              <button class="btn btn-secondary btn-sm" id="btn-relogin">重新登录</button>
+              <button class="btn btn-danger btn-sm" id="btn-stop">关闭</button>
+            </div>
+          </div>
+          <div class="control-card">
+            <h4>自动投递</h4>
+            <p>按求职偏好自动搜索并投递</p>
+            <div class="actions">
+              <button class="btn btn-success btn-sm" id="btn-auto-apply">一键投递</button>
+            </div>
+          </div>
+          <div class="control-card">
+            <h4>消息监控</h4>
+            <p>自动回复 HR 消息</p>
+            <div class="actions">
+              <button class="btn btn-secondary btn-sm" id="btn-pause">暂停</button>
+              <button class="btn btn-secondary btn-sm" id="btn-resume">恢复</button>
+            </div>
+          </div>
+          <div class="control-card">
+            <h4>心跳保活</h4>
+            <p>检查 BOSS 登录是否还活着</p>
+            <div class="actions">
+              <button class="btn btn-secondary btn-sm" id="btn-heartbeat">心跳</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>运行日志</h3>
+        <div class="log-box" id="log-box"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  常量
+// ═══════════════════════════════════════
+const CITIES = ["北京","上海","广州","深圳","成都","杭州","武汉","南京","重庆","西安","长沙","天津","苏州","郑州","东莞","沈阳","宁波","昆明","合肥","福州","厦门","南昌","贵阳","南宁","太原","石家庄","哈尔滨","长春","兰州","乌鲁木齐","呼和浩特","拉萨","西宁","银川","海口","三亚","全国","济南","青岛","淄博","烟台","潍坊","临沂","威海","济宁"];
+const EXPERIENCE = ["应届","经验不限","1年以下","1-3年","3-5年","5-10年","10年以上","实习"];
+
+let currentSettings = {};
+let currentResumes = [];
+let currentResumeId = null;
+let currentOptimizationId = null;
+
+// ═══════════════════════════════════════
+//  工具
+// ═══════════════════════════════════════
+function toast(msg, type="ok") {
+  const box = document.getElementById("toast");
+  const item = document.createElement("div");
+  item.className = "toast-item " + type;
+  item.textContent = msg;
+  box.appendChild(item);
+  setTimeout(() => item.remove(), 3500);
+}
+
+function log(msg, level="info") {
+  const box = document.getElementById("log-box");
+  const ts = new Date().toLocaleTimeString();
+  const cls = level === "ok" ? "ok" : level === "err" ? "err" : level === "warn" ? "warn" : "";
+  const line = document.createElement("div");
+  line.innerHTML = `<span class="ts">[${ts}]</span><span class="${cls}">${escapeHtml(msg)}</span>`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+async function api(path, opts={}) {
+  const r = await fetch(path, {
+    headers: {"Content-Type": "application/json"},
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!r.ok) {
+    let detail = r.statusText;
+    try { const j = await r.json(); detail = j.detail || detail; } catch(e){}
+    throw new Error(detail);
+  }
+  return r.json();
+}
+
+// ═══════════════════════════════════════
+//  Tab 切换
+// ═══════════════════════════════════════
+document.querySelectorAll(".nav-item").forEach(el => {
+  el.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("tab-" + el.dataset.tab).classList.add("active");
+  });
+});
+
+// ═══════════════════════════════════════
+//  求职偏好
+// ═══════════════════════════════════════
+function renderCheckboxGrid(gridId, options, selected) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = "";
+  const sel = new Set((selected || "").split(",").map(s => s.trim()).filter(Boolean));
+  options.forEach(c => {
+    const item = document.createElement("div");
+    item.className = "checkbox-item" + (sel.has(c) ? " checked" : "");
+    item.dataset.value = c;
+    item.innerHTML = `<span class="ck-box">${sel.has(c) ? "✓" : ""}</span><span>${c}</span>`;
+    item.addEventListener("click", e => {
+      e.preventDefault();
+      const wasChecked = item.classList.contains("checked");
+      item.classList.toggle("checked", !wasChecked);
+      item.querySelector(".ck-box").textContent = wasChecked ? "" : "✓";
+    });
+    grid.appendChild(item);
+  });
+}
+
+function renderCities(selected) {
+  renderCheckboxGrid("cities-grid", CITIES, selected);
+}
+
+function renderExperience(selected) {
+  renderCheckboxGrid("experience-grid", EXPERIENCE, selected);
+}
+
+function getSelectedCheckboxes(gridId) {
+  return Array.from(document.querySelectorAll(`#${gridId} .checkbox-item.checked`)).map(c => c.dataset.value);
+}
+
+document.getElementById("btn-save-pref").addEventListener("click", async () => {
+  try {
+    const keywords = document.getElementById("pref-keywords").value.trim();
+    const cities = getSelectedCheckboxes("cities-grid").join(",");
+    const experience = getSelectedCheckboxes("experience-grid").join(",");
+    const salary = document.getElementById("pref-salary").value.trim();
+    const education = document.getElementById("pref-education").value;
+    const dailyLimit = document.getElementById("pref-daily-limit").value;
+    const greeting = document.getElementById("pref-greeting").value.trim();
+
+    if (!keywords) { toast("请填写岗位关键词", "warn"); return; }
+    if (!cities) { toast("请至少选择一个城市", "warn"); return; }
+
+    await api("/api/settings", {
+      method: "PUT",
+      body: {
+        search_keywords: keywords,
+        search_cities: cities,
+        search_city: cities.split(",")[0],
+        experience_types: experience,
+        expected_salary: salary,
+        education: education,
+        daily_apply_limit: String(dailyLimit),
+        greeting_template: greeting,
+      },
+    });
+    toast("求职偏好已保存", "ok");
+  } catch(e) { toast("保存失败: " + e.message, "err"); }
+});
+
+// ═══════════════════════════════════════
+//  LLM 配置
+// ═══════════════════════════════════════
+document.getElementById("btn-save-llm").addEventListener("click", async () => {
+  try {
+    const baseUrl = document.getElementById("llm-base-url").value.trim();
+    const apiKey = document.getElementById("llm-api-key").value.trim();
+    const model = document.getElementById("llm-model").value.trim();
+    if (!baseUrl || !model) { toast("请填写 Base URL 和模型名称", "warn"); return; }
+
+    const body = { ai_base_url: baseUrl, ai_model: model };
+    if (apiKey) body.ai_api_key = apiKey;
+    await api("/api/settings", { method: "PUT", body });
+    toast("LLM 配置已保存", "ok");
+  } catch(e) { toast("保存失败: " + e.message, "err"); }
+});
+
+document.getElementById("btn-test-llm").addEventListener("click", async () => {
+  const span = document.getElementById("llm-test-result");
+  span.textContent = "测试中...";
+  try {
+    // 用 analyze 接口的一个空请求触发 LLM（避免改后端）
+    await api("/api/jobs/analyze", {
+      method: "POST",
+      body: { job_url: "", job_title: "测试", description: "测试" },
+    });
+    span.textContent = "✅ 连通正常";
+    span.style.color = "var(--green)";
+  } catch(e) {
+    span.textContent = "❌ " + e.message;
+    span.style.color = "var(--red)";
+  }
+});
+
+// ═══════════════════════════════════════
+//  简历管理
+// ═══════════════════════════════════════
+const uploadZone = document.getElementById("upload-zone");
+const fileInput = document.getElementById("resume-file");
+
+uploadZone.addEventListener("click", () => fileInput.click());
+uploadZone.addEventListener("dragover", e => { e.preventDefault(); uploadZone.classList.add("dragover"); });
+uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("dragover"));
+uploadZone.addEventListener("drop", e => {
+  e.preventDefault();
+  uploadZone.classList.remove("dragover");
+  if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", e => {
+  if (e.target.files.length) uploadFile(e.target.files[0]);
+});
+
+async function uploadFile(file) {
+  if (file.size > 10 * 1024 * 1024) { toast("文件超过 10MB", "err"); return; }
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const r = await fetch("/api/resume/upload", { method: "POST", body: form });
+    if (!r.ok) { const j = await r.json(); throw new Error(j.detail || "上传失败"); }
+    const data = await r.json();
+    toast(`上传成功: ${data.filename} (${data.char_count} 字)`, "ok");
+    loadResumes();
+  } catch(e) { toast(e.message, "err"); }
+}
+
+async function loadResumes() {
+  try {
+    const data = await api("/api/resume/list");
+    currentResumes = data.resumes || [];
+    renderResumes();
+  } catch(e) { console.error(e); }
+}
+
+function renderResumes() {
+  const list = document.getElementById("resume-list");
+  if (!currentResumes.length) {
+    list.innerHTML = '<div class="empty">暂无简历</div>';
+    return;
+  }
+  list.innerHTML = currentResumes.map(r => `
+    <div class="resume-item" data-id="${r.id}">
+      <div class="info">
+        <div class="name">${escapeHtml(r.filename)}</div>
+        <div class="meta">${r.char_count} 字 · ${r.uploaded_at}</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary btn-sm" onclick="window.selectResume(${r.id})">查看</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.fillFrom(${r.id})">填入优化目标</button>
+        <button class="btn btn-danger btn-sm" onclick="window.deleteResume(${r.id})">删除</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.selectResume = async (id) => {
+  try {
+    const data = await api(`/api/resume/${id}`);
+    currentResumeId = id;
+    document.getElementById("opt-original").value = data.resume.content;
+    document.getElementById("optimization-section").style.display = "block";
+    toast("已加载简历", "ok");
+  } catch(e) { toast(e.message, "err"); }
+};
+
+window.fillFrom = async (id) => {
+  // 把已存在的关键词/经验/城市填入优化目标
+  document.getElementById("opt-keywords").value = currentSettings.search_keywords || "";
+  document.getElementById("opt-exp").value = "";  // 单独选
+  document.getElementById("opt-cities").value = currentSettings.search_cities || "";
+  toast("已从偏好填入", "ok");
+};
+
+window.deleteResume = async (id) => {
+  if (!confirm("确认删除？")) return;
+  try {
+    await api(`/api/resume/${id}`, { method: "DELETE" });
+    if (currentResumeId === id) {
+      currentResumeId = null;
+      document.getElementById("opt-original").value = "";
+      document.getElementById("optimization-section").style.display = "none";
+    }
+    toast("已删除", "ok");
+    loadResumes();
+  } catch(e) { toast(e.message, "err"); }
+};
+
+document.getElementById("btn-optimize-resume").addEventListener("click", async () => {
+  const keywords = document.getElementById("opt-keywords").value.trim();
+  const exp = document.getElementById("opt-exp").value;
+  const cities = document.getElementById("opt-cities").value.trim();
+  const original = document.getElementById("opt-original").value.trim();
+  if (!original) { toast("请先选择一份简历", "warn"); return; }
+  if (!keywords && !exp && !cities) { toast("请填写至少一个优化目标", "warn"); return; }
+  try {
+    const r = await api("/api/resume/optimize", {
+      method: "POST",
+      body: {
+        resume_id: currentResumeId,
+        resume_text: currentResumeId ? null : original,
+        target_keywords: keywords,
+        experience_type: exp,
+        cities: cities,
+      },
+    });
+    document.getElementById("opt-optimized").value = r.optimized;
+    currentOptimizationId = r.optimization_id;
+    toast(`优化完成 (${r.char_count} 字)`, "ok");
+  } catch(e) { toast(e.message, "err"); }
+});
+
+document.getElementById("btn-copy-optimized").addEventListener("click", () => {
+  const txt = document.getElementById("opt-optimized").value;
+  if (!txt) { toast("暂无优化结果", "warn"); return; }
+  navigator.clipboard.writeText(txt).then(() => toast("已复制到剪贴板", "ok"));
+});
+
+document.getElementById("btn-save-optimized").addEventListener("click", () => {
+  const txt = document.getElementById("opt-optimized").value.trim();
+  if (!txt) { toast("暂无优化结果", "warn"); return; }
+  const filename = `optimized_${new Date().toISOString().slice(0,10)}.txt`;
+  const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  toast("已下载: " + filename, "ok");
+});
+
+// ═══════════════════════════════════════
+//  运行控制
+// ═══════════════════════════════════════
+document.getElementById("btn-start").addEventListener("click", async () => {
+  log("启动浏览器...");
+  try {
+    const r = await api("/api/system/start", { method: "POST" });
+    log("✅ " + (r.message || r.status), "ok");
+    refreshStatus();
+  } catch(e) { log("❌ " + e.message, "err"); }
+});
+document.getElementById("btn-relogin").addEventListener("click", async () => {
+  log("重新登录 BOSS...");
+  try {
+    const r = await api("/api/system/relogin", { method: "POST" });
+    log("✅ " + (r.message || r.status), "ok");
+    refreshStatus();
+  } catch(e) { log("❌ " + e.message, "err"); }
+});
+document.getElementById("btn-stop").addEventListener("click", async () => {
+  try {
+    await api("/api/system/stop", { method: "POST" });
+    log("✅ 浏览器已关闭", "ok");
+    refreshStatus();
+  } catch(e) { log("❌ " + e.message, "err"); }
+});
+document.getElementById("btn-auto-apply").addEventListener("click", async () => {
+  log("触发一键投递...");
+  try {
+    const r = await api("/api/system/auto-apply", { method: "POST" });
+    log("✅ " + (r.message || r.status), "ok");
+  } catch(e) { log("❌ " + e.message, "err"); }
+});
+document.getElementById("btn-pause").addEventListener("click", async () => {
+  try { await api("/api/monitor/pause", { method: "POST" }); log("⏸  已暂停", "warn"); } catch(e) { log("❌ " + e.message, "err"); }
+});
+document.getElementById("btn-resume").addEventListener("click", async () => {
+  try { await api("/api/monitor/resume", { method: "POST" }); log("▶ 已恢复", "ok"); } catch(e) { log("❌ " + e.message, "err"); }
+});
+document.getElementById("btn-heartbeat").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/system/heartbeat", { method: "POST" });
+    log("✅ 心跳正常", "ok");
+  } catch(e) { log("❌ " + e.message, "err"); }
+});
+
+// ═══════════════════════════════════════
+//  状态
+// ═══════════════════════════════════════
+async function loadSettings() {
+  try {
+    const data = await api("/api/settings");
+    currentSettings = data.settings || {};
+    document.getElementById("pref-keywords").value = currentSettings.search_keywords || "";
+    renderCities(currentSettings.search_cities || "");
+    renderExperience(currentSettings.experience_types || "");
+    document.getElementById("pref-salary").value = currentSettings.expected_salary || "";
+    document.getElementById("pref-education").value = currentSettings.education || "";
+    document.getElementById("pref-daily-limit").value = currentSettings.daily_apply_limit || "50";
+    document.getElementById("pref-greeting").value = currentSettings.greeting_template || "";
+
+    document.getElementById("llm-base-url").value = currentSettings.ai_base_url || "https://api.deepseek.com";
+    document.getElementById("llm-model").value = currentSettings.ai_model || "deepseek-chat";
+    if (currentSettings.ai_key_configured === "true") {
+      document.getElementById("llm-api-key").placeholder = "已配置（留空保持不变）";
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function refreshStatus() {
+  try {
+    const s = await api("/api/status");
+    document.getElementById("dot-browser").className = "dot " + (s.browser_running ? "on" : "off");
+    document.getElementById("lbl-browser").textContent = s.browser_running ? "浏览器已启动" : "浏览器未启动";
+    document.getElementById("dot-login").className = "dot " + (s.browser_running ? "on" : "off");
+    document.getElementById("lbl-login").textContent = s.browser_running ? "已登录" : "未登录";
+    document.getElementById("dot-monitor").className = "dot " + (s.monitor_running ? "on" : (s.monitor_paused ? "warn" : "off"));
+    document.getElementById("lbl-monitor").textContent = s.monitor_paused ? "已暂停" : (s.monitor_running ? "运行中" : "未运行");
+
+    const stats = await api("/api/stats");
+    document.getElementById("stat-today").textContent = stats.today_applications || 0;
+    document.getElementById("stat-pending").textContent = stats.pending || 0;
+    document.getElementById("stat-replied").textContent = stats.replied || 0;
+    document.getElementById("stat-interview").textContent = stats.interview || 0;
+    document.getElementById("stat-conversations").textContent = stats.active_conversations || 0;
+  } catch(e) { console.error(e); }
+}
+
+// ═══════════════════════════════════════
+//  WebSocket
+// ═══════════════════════════════════════
+let ws;
+function connectWs() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => log("WebSocket 已连接", "ok");
+  ws.onclose = () => { log("WebSocket 断开，3秒后重连", "warn"); setTimeout(connectWs, 3000); };
+  ws.onmessage = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === "auto_apply_progress") log(`[投递] ${msg.applied} 个岗位已投递`, "ok");
+      if (msg.type === "auto_apply_complete") log(`[投递] 完成！共投 ${msg.applied} 个`, "ok");
+      if (msg.type === "auto_apply_stopped") log(`[投递] 已停止: ${msg.reason}`, "warn");
+      if (msg.type === "auto_apply_limit") log(`[投递] 达到 BOSS 上限`, "warn");
+      if (msg.type === "auto_reply_sent") log(`[回复] 自动回复 ${msg.summary.replies_sent} 条`, "ok");
+      if (msg.type === "new_messages") log(`[回复] 发现新消息`, "ok");
+      if (msg.type === "wechat_exchanged") log(`[回复] 获得 HR 微信`, "ok");
+      if (msg.type === "system" && msg.event === "started") log("[系统] 浏览器已启动", "ok");
+      if (msg.type === "system" && msg.event === "stopped") log("[系统] 浏览器已关闭", "warn");
+      refreshStatus();
+    } catch(e){}
+  };
+}
+
+// ═══════════════════════════════════════
+//  启动
+// ═══════════════════════════════════════
+loadSettings();
+loadResumes();
+refreshStatus();
+connectWs();
+setInterval(refreshStatus, 5000);
+</script>
+</body>
+</html>
